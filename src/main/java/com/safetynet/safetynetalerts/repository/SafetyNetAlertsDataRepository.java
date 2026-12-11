@@ -2,7 +2,6 @@ package com.safetynet.safetynetalerts.repository;
 
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
 import jakarta.annotation.PostConstruct;
-import lombok.Data;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.core.io.ClassPathResource;
@@ -17,34 +16,48 @@ import java.io.InputStream;
  * The data is loaded once at application startup and kept in memory.
  */
 @Repository
-@Data
 public class SafetyNetAlertsDataRepository {
-    private static final Logger logger  = LogManager.getLogger(SafetyNetAlertsDataRepository.class);
+    private static final Logger logger = LogManager.getLogger(SafetyNetAlertsDataRepository.class);
+    /**
+     * Data loaded from data.json, kept in memory for the whole application lifetime.
+     */
     private SafetyNetAlertsData safetyNetAlertsData;
 
     /**
-     * Loads data from the data.json file at application startup.
-     *
+     * Loads data from the data.json file once, at application startup.
      */
     @PostConstruct
-    public void loadSafetyNetAlertsData() throws IOException {
-        logger.debug("Starting to load data from data.json");
-        try {
+    public void init() {
+        safetyNetAlertsData = readDataFile();
+        logger.info("data.json loaded: {} persons, {} fire stations, {} medical records",
+                safetyNetAlertsData.getPersons().size(),
+                safetyNetAlertsData.getFirestations().size(),
+                safetyNetAlertsData.getMedicalrecords().size());
+    }
+
+    /**
+     * Returns the data kept in memory.
+     * If it was not loaded yet (for example in a unit test without Spring), it is loaded now.
+     *
+     * @return the data from data.json
+     */
+    public SafetyNetAlertsData loadSafetyNetAlertsData() {
+        if (safetyNetAlertsData == null) {
+            safetyNetAlertsData = readDataFile();
+        }
+        return safetyNetAlertsData;
+    }
+
+    /**
+     * Reads and parses the data.json file from the classpath.
+     *
+     * @return the parsed data
+     */
+    private SafetyNetAlertsData readDataFile() {
+        try (InputStream inputStream = new ClassPathResource("data.json").getInputStream()) {
             ObjectMapper mapper = new ObjectMapper();
-            InputStream inputStream = new ClassPathResource("data.json").getInputStream();
-            this.safetyNetAlertsData = mapper.readValue(inputStream, SafetyNetAlertsData.class);
-
-            int personCount = safetyNetAlertsData.getPersons() != null
-                    ? safetyNetAlertsData.getPersons().size() : 0;
-            int fireStationCount = safetyNetAlertsData.getFirestations() != null
-                    ? safetyNetAlertsData.getFirestations().size() : 0;
-            int medicalRecordCount = safetyNetAlertsData.getMedicalrecords() != null
-                    ? safetyNetAlertsData.getMedicalrecords().size() : 0;
-
-            logger.info("Data loaded successfully: Persons: {}, Fire stations: {}, MedicalRecords: {}",
-                    personCount, fireStationCount, medicalRecordCount);
-            
-        } catch (IOException e) {
+            return mapper.readValue(inputStream, SafetyNetAlertsData.class);
+        } catch (IOException | tools.jackson.core.JacksonException e) {
             logger.error("Error loading data from data.json: {}", sanitize(e.getMessage()));
             throw new RuntimeException("Unable to load data.json file", e);
         }

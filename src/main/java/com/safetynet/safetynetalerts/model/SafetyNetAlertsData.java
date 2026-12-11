@@ -12,10 +12,16 @@ import java.util.List;
 @Data
 @JsonPropertyOrder({"persons", "firestations", "medicalrecords"})
 public class SafetyNetAlertsData {
-    /** List of persons */
+    /**
+     * List of persons
+     */
     private List<Person> persons;
-    /** List of fire stations */
+    /**
+     * List of fire stations
+     */
     private List<FireStation> firestations;
-    /** List of medical records */
+    /**
+     * List of medical records
+     */
     private List<MedicalRecord> medicalrecords;
 }

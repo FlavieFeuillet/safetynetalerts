@@ -12,18 +12,28 @@ import java.util.List;
  */
 @Data
 public class MedicalRecord {
-    /** Person's first name */
+    /**
+     * Person's first name
+     */
     @NotBlank(message = "First name is required")
     private String firstName;
-    /** Person's last name */
+    /**
+     * Person's last name
+     */
     @NotBlank(message = "Last name is required")
     private String lastName;
-    /** Person's birthdate */
+    /**
+     * Person's birthdate
+     */
     @NotBlank(message = "Birthdate is required")
     @Pattern(regexp = "\\d{2}/\\d{2}/\\d{4}", message = "Birthdate must be in MM/dd/yyyy format")
     private String birthdate;
-    /** List of medications taken by the person */
+    /**
+     * List of medications taken by the person
+     */
     private List<String> medications;
-    /** List of the person's allergies */
+    /**
+     * List of the person's allergies
+     */
     private List<String> allergies;
 }

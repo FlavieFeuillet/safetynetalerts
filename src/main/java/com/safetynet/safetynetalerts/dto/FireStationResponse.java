@@ -2,6 +2,7 @@ package com.safetynet.safetynetalerts.dto;
 
 import lombok.Data;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,7 +14,7 @@ public class FireStationResponse {
     /**
      * List of persons covered by the fire station
      */
-    private List<PersonInfo> persons;
+    private List<PersonInfo> persons = new ArrayList<>();
     /**
      * Number of adults
      */

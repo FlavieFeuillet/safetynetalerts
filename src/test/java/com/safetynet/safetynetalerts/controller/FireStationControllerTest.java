@@ -40,7 +40,7 @@ public class FireStationControllerTest {
     }
 
     @Test
-    void testShouldReturnListEmptyWhenStationDoesNotExist() throws Exception {
+    public void testShouldReturnListEmptyWhenStationDoesNotExist() throws Exception {
         FireStationResponse fireStationResponse = new FireStationResponse();
         fireStationResponse.setPersons(new ArrayList<>());
         fireStationResponse.setAdultCount(0);

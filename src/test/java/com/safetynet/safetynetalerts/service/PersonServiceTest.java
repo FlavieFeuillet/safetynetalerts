@@ -4,6 +4,7 @@ import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
 import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
+import com.safetynet.safetynetalerts.util.DataHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,9 +33,7 @@ public class PersonServiceTest {
     @Test
     public void shouldCalculateAgeForChildTest() {
         // GIVEN
-        Person person = new Person();
-        person.setFirstName("Henley");
-        person.setLastName("Boyd");
+        Person person = DataHelper.createPerson("Henley", "Boyd", "1509 Culver St");
 
         MedicalRecord medicalRecord = new MedicalRecord();
         medicalRecord.setFirstName("Henley");
@@ -42,7 +41,9 @@ public class PersonServiceTest {
         medicalRecord.setBirthdate("02/18/2012");
 
         SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setMedicalrecords(new ArrayList<>(List.of(medicalRecord)));
+        data.setPersons(List.of(person));
+        data.setMedicalrecords(List.of(medicalRecord));
+        data.setFirestations(new ArrayList<>());
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
 
         // WHEN
@@ -59,9 +60,7 @@ public class PersonServiceTest {
     @Test
     public void shouldCalculateAgeForAdultTest() {
         // GIVEN
-        Person person = new Person();
-        person.setFirstName("John");
-        person.setLastName("Boyd");
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
 
         MedicalRecord medicalRecord = new MedicalRecord();
         medicalRecord.setFirstName("John");
@@ -69,9 +68,9 @@ public class PersonServiceTest {
         medicalRecord.setBirthdate("03/06/1984");
 
         SafetyNetAlertsData data = new SafetyNetAlertsData();
-        List<MedicalRecord> medicalRecords = new ArrayList<>();
-        medicalRecords.add(medicalRecord);
-        data.setMedicalrecords(medicalRecords);
+        data.setPersons(List.of(person));
+        data.setMedicalrecords(List.of(medicalRecord));
+        data.setFirestations(new ArrayList<>());
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
 
         // WHEN

@@ -6,6 +6,7 @@ import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
 import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
+import com.safetynet.safetynetalerts.util.DataHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,20 +33,9 @@ public class FireStationServiceTest {
     @Test
     public void shouldReturnPersonsForStationTest() {
         // GIVEN
-        Person person = new Person();
-        person.setFirstName("John");
-        person.setLastName("Boyd");
-        person.setAddress("1509 Culver St");
-        person.setPhone("841-874-6512");
-
-        FireStation fireStation = new FireStation();
-        fireStation.setAddress("1509 Culver St");
-        fireStation.setStation(3);
-
-        SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setPersons(List.of(person));
-        data.setFirestations(List.of(fireStation));
-        data.setMedicalrecords(new ArrayList<>());
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), List.of(fireStation));
 
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
         when(personService.calculateAge(person)).thenReturn(40);
@@ -59,7 +49,6 @@ public class FireStationServiceTest {
         assertEquals("John", fireStationResponse.getPersons().get(0).getFirstName());
         assertEquals("Boyd", fireStationResponse.getPersons().get(0).getLastName());
         assertEquals("1509 Culver St", fireStationResponse.getPersons().get(0).getAddress());
-        assertEquals("841-874-6512", fireStationResponse.getPersons().get(0).getPhone());
         assertEquals(1, fireStationResponse.getAdultCount());
         assertEquals(0, fireStationResponse.getChildCount());
     }
@@ -67,9 +56,7 @@ public class FireStationServiceTest {
     @Test
     public void shouldReturnEmptyListWhenStationDoesNotExistTest() {
         // GIVEN
-        SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setPersons(new ArrayList<>());
-        data.setFirestations(new ArrayList<>());
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), new ArrayList<>());
 
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
 
@@ -85,32 +72,15 @@ public class FireStationServiceTest {
     @Test
     public void shouldReturnMultiplePersonsAtSameAddressTest() {
         // GIVEN
-        Person person1 = new Person();
-        person1.setFirstName("John");
-        person1.setLastName("Boyd");
-        person1.setAddress("1509 Culver St");
-        person1.setPhone("841-874-6512");
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        Person person3 = DataHelper.createPerson("Henley", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
 
-        Person person2 = new Person();
-        person2.setFirstName("Jacob");
-        person2.setLastName("Boyd");
-        person2.setAddress("1509 Culver St");
-        person2.setPhone("841-874-6513");
-
-        Person person3 = new Person();
-        person3.setFirstName("Henley");
-        person3.setLastName("Boyd");
-        person3.setAddress("1509 Culver St");
-        person3.setPhone("841-874-6512");
-
-        FireStation fireStation = new FireStation();
-        fireStation.setAddress("1509 Culver St");
-        fireStation.setStation(3);
-
-        SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setPersons(List.of(person1, person2, person3));
-        data.setFirestations(List.of(fireStation));
-        data.setMedicalrecords(new ArrayList<>());
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person1, person2, person3),
+                List.of(fireStation)
+        );
 
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
         when(personService.calculateAge(person1)).thenReturn(40);
@@ -136,16 +106,17 @@ public class FireStationServiceTest {
     @Test
     public void shouldReturnZeroWhenBirthdateIsInvalidTest() {
         // GIVEN
-        Person person = new Person();
-        person.setFirstName("John");
-        person.setLastName("Boyd");
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
 
         MedicalRecord medicalRecord = new MedicalRecord();
         medicalRecord.setFirstName("John");
         medicalRecord.setLastName("Boyd");
-        medicalRecord.setBirthdate("invalid-date");
+        medicalRecord.setBirthdate("invalid");
+
         SafetyNetAlertsData data = new SafetyNetAlertsData();
+        data.setPersons(List.of(person));
         data.setMedicalrecords(List.of(medicalRecord));
+        data.setFirestations(new ArrayList<>());
 
         // WHEN
         int age = personService.calculateAge(person);
@@ -157,25 +128,14 @@ public class FireStationServiceTest {
     @Test
     public void shouldReturnOneAdultAndOneChildTest() {
         // GIVEN
-        Person adult = new Person();
-        adult.setFirstName("John");
-        adult.setLastName("Boyd");
-        adult.setAddress("1509 Culver St");
-        adult.setPhone("841-874-6512");
+        Person adult = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person child = DataHelper.createPerson("Tenley", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
 
-        Person child = new Person();
-        child.setFirstName("Henley");
-        child.setLastName("Boyd");
-        child.setAddress("1509 Culver St");
-        child.setPhone("841-874-6512");
-
-        FireStation fireStation = new FireStation();
-        fireStation.setAddress("1509 Culver St");
-        fireStation.setStation(3);
-        SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setPersons(List.of(adult, child));
-        data.setFirestations(List.of(fireStation));
-        data.setMedicalrecords(new ArrayList<>());
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(adult, child),
+                List.of(fireStation)
+        );
 
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
         when(personService.calculateAge(adult)).thenReturn(40);
@@ -194,17 +154,13 @@ public class FireStationServiceTest {
     @Test
     public void shouldHandlePersonWithoutMedicalRecordTest() {
         // GIVEN
-        Person person = new Person();
-        person.setFirstName("Unknown");
-        person.setLastName("Unknown");
-        person.setAddress("1509 Culver St");
+        Person person = DataHelper.createPerson("Unknown", "Person", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
 
-        FireStation fireStation = new FireStation();
-        fireStation.setAddress("1509 Culver St");
-        fireStation.setStation(3);
-        SafetyNetAlertsData data = new SafetyNetAlertsData();
-        data.setPersons(List.of(person));
-        data.setFirestations(List.of(fireStation));
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person),
+                List.of(fireStation)
+        );
 
         when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
 

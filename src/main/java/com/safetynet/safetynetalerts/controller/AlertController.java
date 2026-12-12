@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * REST controller for alert related endpoints. Handles child alerts, phone alerts, fire alerts, and flood alerts.
  */
@@ -43,7 +45,35 @@ public class AlertController {
             return childAlertResponse;
         } catch (Exception e) {
             logger.error("Error processing GET /childAlert for address {}: {}",
-                    sanitizedAddress, e.getMessage());
+                    sanitizedAddress, sanitize(e.getMessage()));
+            throw e;
+        }
+    }
+
+    /**
+     * Returns the list of phone numbers of residents covered by a fire station.
+     *
+     * @param firestation the fire station number
+     * @return list of phone numbers
+     */
+    @GetMapping("/phoneAlert")
+    public List<String> getPhonesByStation(@RequestParam int firestation) {
+        logger.info("Request received: GET /phoneAlert?firestation={}", firestation);
+
+        try {
+            List<String> phones = alertService.getPhonesByStation(firestation);
+            logger.info("Response: {} phone numbers found for station {}", phones.size(), firestation);
+
+            if (logger.isDebugEnabled()) {
+                for (String phone : phones) {
+                    logger.debug("Phone: {}", sanitize(phone));
+                }
+            }
+
+            return phones;
+        } catch (Exception e) {
+            logger.error("Error processing GET /phoneAlert for station {}: {}",
+                    firestation, sanitize(e.getMessage()));
             throw e;
         }
     }

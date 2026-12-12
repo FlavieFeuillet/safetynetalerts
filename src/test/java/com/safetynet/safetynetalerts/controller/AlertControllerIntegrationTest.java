@@ -26,10 +26,25 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenAddressNoChild() throws Exception {
+    public void shouldReturnEmptyListWhenAddressNoChildTest() throws Exception {
         mockMvc.perform(get("/childAlert")
                         .param("address", "Unknown Address"))
                 .andExpect(status().isOk())
                 .andExpect((ResultMatcher) jsonPath("$.child").isEmpty());
+    }
+    @Test
+    public void shouldReturnPhonesForStationTest() throws Exception {
+        mockMvc.perform(get("/phoneAlert")
+                        .param("firestation", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
+        mockMvc.perform(get("/phoneAlert")
+                        .param("firestation", "10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 }

@@ -1,6 +1,7 @@
 package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.model.FireStation;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
 import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
@@ -11,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -120,6 +122,83 @@ public class AlertServiceTest {
         // THEN
         assertEquals(1, response.getChild().size());
         assertTrue(response.getChild().get(0).getHomeMembers().isEmpty());
+    }
+
+    @Test
+    public void shouldReturnPhonesForStationTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), List.of(fireStation));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> phones = alertService.getPhonesByStation(3);
+
+        // THEN
+        assertNotNull(phones);
+        assertEquals(1, phones.size());
+        assertEquals("841-874-911", phones.get(0));
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenStationDoesNotExistTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> phones = alertService.getPhonesByStation(10000);
+
+        // THEN
+        assertNotNull(phones);
+        assertTrue(phones.isEmpty());
+    }
+
+    @Test
+    public void shouldReturnPhonesFromMultipleAddressesTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "29 15th St");
+        FireStation fireStation1 = DataHelper.createFireStation("1509 Culver St", 3);
+        FireStation fireStation2 = DataHelper.createFireStation("29 15th St", 3);
+        person1.setPhone("841-874-6512");
+        person2.setPhone("841-874-6513");
+
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person1, person2),
+                List.of(fireStation1, fireStation2)
+        );
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> phones = alertService.getPhonesByStation(3);
+
+        // THEN
+        assertEquals(2, phones.size());
+    }
+
+    @Test
+    public void shouldNotReturnDuplicatePhonesTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        person1.setPhone("841-874-6512");
+        person2.setPhone("841-874-6512");
+
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), List.of(fireStation));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> phones = alertService.getPhonesByStation(3);
+
+        // THEN
+        assertEquals(1, phones.size());
     }
 }
 

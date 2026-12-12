@@ -1,6 +1,7 @@
 package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.model.FireStation;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
 import org.apache.logging.log4j.LogManager;
@@ -37,7 +38,7 @@ public class AlertService {
      * @return ChildAlertResponse containing children and home's members
      */
     public ChildAlertResponse getChildrenByAddress(String address) {
-        logger.info("Fetching children for address: {}", address);
+        logger.info("Fetching children for address: {}", sanitize(address));
         List<Person> personsAtAddress = getPersonsByAddress(address);
         List<ChildAlertResponse.ChildInfo> child = new ArrayList<>();
 
@@ -57,7 +58,7 @@ public class AlertService {
         ChildAlertResponse response = new ChildAlertResponse();
         response.setChild(child);
 
-        logger.info("Found {} children at address {}", child.size(), address);
+        logger.info("Found {} children at address {}", child.size(), sanitize(address));
         return response;
     }
 
@@ -86,5 +87,50 @@ public class AlertService {
             }
         }
         return membersHome;
+    }
+
+    /**
+     * Returns the list of phone numbers of residents covered by a given fire station.
+     *
+     * @param stationNumber the fire station number
+     * @return list of phone numbers
+     */
+    public List<String> getPhonesByStation(int stationNumber) {
+        logger.info("Fetching phone numbers for fire station: {}", stationNumber);
+        List<String> addresses = getAddressesByStation(stationNumber);
+        List<String> phones = new ArrayList<>();
+        for (Person person : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons()) {
+            if (addresses.contains(person.getAddress()) && !phones.contains(person.getPhone())) {
+                phones.add(person.getPhone());
+            }
+        }
+        logger.info("Return a list {} phone numbers of residents covered by station {}", phones.size(), stationNumber);
+        return phones;
+    }
+
+    /**
+     * Returns the list of addresses covered by a fire station.
+     */
+    private List<String> getAddressesByStation(int stationNumber) {
+        List<String> addresses = new ArrayList<>();
+
+        for (FireStation fireStation : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations()) {
+            if (fireStation.getStation() == stationNumber) {
+                addresses.add(fireStation.getAddress());
+            }
+        }
+        return addresses;
+    }
+    /**
+     * Sanitizes a string by removing control characters to prevent log injection.
+     *
+     * @param input the string to sanitize
+     * @return the sanitized string
+     */
+    private String sanitize(String input) {
+        if (input == null) {
+            return "";
+        }
+        return input.replaceAll("[\n\r]", "_");
     }
 }

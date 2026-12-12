@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,5 +50,37 @@ public class AlertControllerTest {
                         .param("address", "Unknown Address"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.child").isEmpty());
+    }
+    @Test
+    public void shouldReturnPhonesForStationTest() throws Exception {
+        when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512", "841-874-6513"));
+
+        mockMvc.perform(get("/phoneAlert")
+                        .param("firestation", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0]").value("841-874-6512"))
+                .andExpect(jsonPath("$[1]").value("841-874-6513"));
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
+        when(alertService.getPhonesByStation(10000)).thenReturn(new ArrayList<>());
+
+        mockMvc.perform(get("/phoneAlert")
+                        .param("firestation", "10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    public void shouldReturnSinglePhoneTest() throws Exception {
+        when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512"));
+
+        mockMvc.perform(get("/phoneAlert")
+                        .param("firestation", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 }

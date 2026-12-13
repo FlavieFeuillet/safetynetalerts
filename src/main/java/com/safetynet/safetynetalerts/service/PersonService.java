@@ -1,5 +1,6 @@
 package com.safetynet.safetynetalerts.service;
 
+import com.safetynet.safetynetalerts.dto.PersonInfoResponse;
 import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
@@ -12,9 +13,10 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.ArrayList;
 
 /**
- * Service for person related operations.
+ * Service for person related operations (/personInfo, communityEmail).
  * Handles age calculation and CRUD operations on persons.
  */
 @Service
@@ -62,6 +64,47 @@ public class PersonService {
             }
         }
         return 0;
+    }
+
+    /**
+     * Returns the personal and medical information of person with a given last name.
+     *
+     * @param lastName the last name
+     * @return list of PersonInfoResponse
+     */
+    public List<PersonInfoResponse> getPersonsByLastName(String lastName) {
+        logger.info("Fetching personal and medical information of person with last name: {}", sanitize(lastName));
+
+        List<PersonInfoResponse> personInfoResponses = new ArrayList<>();
+
+        for (Person person : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons()) {
+            if (person.getLastName().equalsIgnoreCase(lastName)) {
+                PersonInfoResponse personInfoResponse = new PersonInfoResponse();
+                personInfoResponse.setFirstName(person.getFirstName());
+                personInfoResponse.setLastName(person.getLastName());
+                personInfoResponse.setAddress(person.getAddress());
+                personInfoResponse.setEmail(person.getEmail());
+                personInfoResponse.setAge(calculateAge(person));
+
+                for (MedicalRecord medicalRecord : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getMedicalrecords()) {
+                    if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName())
+                            && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
+                        personInfoResponse.setMedications(medicalRecord.getMedications() != null ? medicalRecord.getMedications() : new ArrayList<>());
+                        personInfoResponse.setAllergies(medicalRecord.getAllergies() != null ? medicalRecord.getAllergies() : new ArrayList<>());
+                        break;
+                    }
+                }
+
+                personInfoResponses.add(personInfoResponse);
+                logger.debug("Added person: {} {}, age: {}",
+                        sanitize(person.getFirstName()),
+                        sanitize(person.getLastName()),
+                        personInfoResponse.getAge());
+            }
+        }
+
+        logger.info("Found {} persons with last name {}", personInfoResponses.size(), sanitize(lastName));
+        return personInfoResponses;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.safetynet.safetynetalerts.service;
 
+import com.safetynet.safetynetalerts.dto.PersonInfoResponse;
 import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
@@ -17,8 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,7 +31,7 @@ public class PersonServiceTest {
     private PersonService personService;
 
     @Test
-    public void shouldCalculateAgeForChildTest() {
+    void shouldCalculateAgeForChildTest() {
         // GIVEN
         Person person = DataHelper.createPerson("Henley", "Boyd", "1509 Culver St");
 
@@ -58,7 +58,7 @@ public class PersonServiceTest {
         assertTrue(age > 10);
     }
     @Test
-    public void shouldCalculateAgeForAdultTest() {
+    void shouldCalculateAgeForAdultTest() {
         // GIVEN
         Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
 
@@ -82,4 +82,112 @@ public class PersonServiceTest {
         // THEN
         assertEquals(expectedAge, age);
     }
+    @Test
+    void shouldReturnPersonsByLastNameTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person1.setEmail("jaboyd@email.com");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        person2.setEmail("drk@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<PersonInfoResponse> response = personService.getPersonsByLastName("Boyd");
+
+        // THEN
+        assertNotNull(response);
+        assertEquals(2, response.size());
+        assertEquals("John", response.get(0).getFirstName());
+        assertEquals("Jacob", response.get(1).getFirstName());
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenLastNameDoesNotExistTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<PersonInfoResponse> response = personService.getPersonsByLastName("Unknown");
+
+        // THEN
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
+    }
+
+    @Test
+    void shouldReturnPersonWithMedicalInfoTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person.setEmail("jaboyd@email.com");
+
+        MedicalRecord medicalRecord = new MedicalRecord();
+        medicalRecord.setFirstName("John");
+        medicalRecord.setLastName("Boyd");
+        medicalRecord.setMedications(List.of("aznol:350mg"));
+        medicalRecord.setAllergies(List.of("nillacilan"));
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), null);
+        data.setMedicalrecords(List.of(medicalRecord));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<PersonInfoResponse> response = personService.getPersonsByLastName("Boyd");
+
+        //THEN
+        assertEquals(1, response.size());
+        assertEquals("jaboyd@email.com", response.get(0).getEmail());
+        assertTrue(response.get(0).getMedications().contains("aznol:350mg"));
+        assertTrue(response.get(0).getAllergies().contains("nillacilan"));
+    }
+    @Test
+    void shouldReturnPersonWithoutMedicalRecordTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person.setEmail("jaboyd@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), null);
+        data.setMedicalrecords(new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<PersonInfoResponse> response = personService.getPersonsByLastName("Boyd");
+
+        // THEN
+        assertEquals(1, response.size());
+        assertEquals("John", response.get(0).getFirstName());
+        assertEquals("jaboyd@email.com", response.get(0).getEmail());
+        assertTrue(response.get(0).getMedications().isEmpty());
+        assertTrue(response.get(0).getAllergies().isEmpty());
+    }
+
+    @Test
+    void shouldReturnAllPersonsWithSameLastNameTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        Person person3 = DataHelper.createPerson("Henley", "Boyd", "1509 Culver St");
+        Person person4 = DataHelper.createPerson("Peter", "Duncan", "644 Gershwin Cir");
+
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person1, person2, person3, person4), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<PersonInfoResponse> response = personService.getPersonsByLastName("Boyd");
+
+        // THEN
+        assertEquals(3, response.size());
+        assertTrue(response.stream().allMatch(p -> p.getLastName().equals("Boyd")));
+        assertFalse(response.stream().anyMatch(p -> p.getLastName().equals("Duncan")));
+    }
+
 }

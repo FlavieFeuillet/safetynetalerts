@@ -3,8 +3,10 @@ package com.safetynet.safetynetalerts.controller;
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
 import com.safetynet.safetynetalerts.dto.FireResponse;
 import com.safetynet.safetynetalerts.dto.FloodStationsResponse;
+import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
 import com.safetynet.safetynetalerts.service.AlertService;
 import com.safetynet.safetynetalerts.service.FireStationService;
+import com.safetynet.safetynetalerts.service.PersonService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -27,9 +29,13 @@ public class AlertControllerTest {
     private AlertService alertService;
     @MockitoBean
     private FireStationService fireStationService;
+    @MockitoBean
+    private PersonService personService;
+    @MockitoBean
+    private SafetyNetAlertsDataRepository safetyNetAlertsDataRepository;
 
     @Test
-    public void shouldReturnChildrenForAddressTest() throws Exception {
+    void shouldReturnChildrenForAddressTest() throws Exception {
         ChildAlertResponse response = new ChildAlertResponse();
         response.setChild(new ArrayList<>());
 
@@ -42,7 +48,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenNoChildrenTest() throws Exception {
+    void shouldReturnEmptyListWhenNoChildrenTest() throws Exception {
         ChildAlertResponse response = new ChildAlertResponse();
         response.setChild(new ArrayList<>());
 
@@ -55,7 +61,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnPhonesForStationTest() throws Exception {
+    void shouldReturnPhonesForStationTest() throws Exception {
         when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512", "841-874-6513"));
 
         mockMvc.perform(get("/phoneAlert")
@@ -67,7 +73,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
+    void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
         when(alertService.getPhonesByStation(10000)).thenReturn(new ArrayList<>());
 
         mockMvc.perform(get("/phoneAlert")
@@ -77,7 +83,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnSinglePhoneTest() throws Exception {
+    void shouldReturnSinglePhoneTest() throws Exception {
         when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512"));
 
         mockMvc.perform(get("/phoneAlert")
@@ -88,7 +94,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnPersonsForAddressForFireAlertTest() throws Exception {
+    void shouldReturnPersonsForAddressForFireAlertTest() throws Exception {
         FireResponse fireResponse = new FireResponse();
         fireResponse.setStation(3);
 
@@ -111,7 +117,7 @@ public class AlertControllerTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenAddressDoesNotExistForFireAlertTest() throws Exception {
+    void shouldReturnEmptyListWhenAddressDoesNotExistForFireAlertTest() throws Exception {
         FireResponse fireResponse = new FireResponse();
         fireResponse.setStation(0);
         fireResponse.setPersonFireInfos(new ArrayList<>());
@@ -124,7 +130,7 @@ public class AlertControllerTest {
                 .andExpect(jsonPath("$.personFireInfos").isEmpty());
     }
     @Test
-    public void shouldReturnHomesForStationsForFloodAlertTest() throws Exception {
+    void shouldReturnHomesForStationsForFloodAlertTest() throws Exception {
         FloodStationsResponse floodResponse = new FloodStationsResponse();
         floodResponse.setAddress("1509 Culver St");
 

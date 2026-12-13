@@ -35,7 +35,7 @@ public class AlertControllerIntegrationTest {
     @Test
     public void shouldReturnPhonesForStationTest() throws Exception {
         mockMvc.perform(get("/phoneAlert")
-                        .param("firestation", "3"))
+                        .param("fireStation", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
     }
@@ -43,7 +43,7 @@ public class AlertControllerIntegrationTest {
     @Test
     public void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
         mockMvc.perform(get("/phoneAlert")
-                        .param("firestation", "10000"))
+                        .param("fireStation", "10000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
     }
@@ -76,5 +76,30 @@ public class AlertControllerIntegrationTest {
                 .andExpect(jsonPath("$.personFireInfos[0].age").exists())
                 .andExpect(jsonPath("$.personFireInfos[0].medications").exists())
                 .andExpect(jsonPath("$.personFireInfos[0].allergies").exists());
+    }
+    @Test
+    public void shouldReturnHomesForStationsTest() throws Exception {
+        mockMvc.perform(get("/flood/stations")
+                        .param("stations", "1", "2", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenStationsDoNotExistForFloodAlertTest() throws Exception {
+        mockMvc.perform(get("/flood/stations")
+                        .param("stations", "10000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    public void shouldReturnAddressWithPersonsForFloodAlert() throws Exception {
+        mockMvc.perform(get("/flood/stations")
+                        .param("stations", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].address").exists())
+                .andExpect(jsonPath("$[0].personFloodInfos").isArray());
     }
 }

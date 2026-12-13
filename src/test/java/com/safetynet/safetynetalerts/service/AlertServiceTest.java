@@ -2,6 +2,7 @@ package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
 import com.safetynet.safetynetalerts.dto.FireResponse;
+import com.safetynet.safetynetalerts.dto.FloodStationsResponse;
 import com.safetynet.safetynetalerts.model.FireStation;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -257,6 +259,84 @@ public class AlertServiceTest {
         // THEN
         assertEquals(2, response.getPersonFireInfos().size());
         assertEquals(3, response.getStation());
+    }
+    @Test
+    public void shouldReturnHomesForStationsTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), List.of(fireStation));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+        when(personService.calculateAge(person)).thenReturn(4);
+
+        // WHEN
+        List<FloodStationsResponse> response = alertService.getHomesByStations(List.of(3));
+
+        // THEN
+        assertNotNull(response);
+        assertEquals(1, response.size());
+        assertEquals("1509 Culver St", response.get(0).getAddress());
+        assertEquals(1, response.get(0).getPersonFloodInfos().size());
+        assertEquals("John", response.get(0).getPersonFloodInfos().get(0).getFirstName());
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenStationsDoNotExistForFloodAlertTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<FloodStationsResponse> response = alertService.getHomesByStations(List.of(10000));
+
+        //THEN
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
+    }
+
+    @Test
+    public void shouldReturnMultipleAddressesForStationsForFloodAlertTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "29 15th St");
+        FireStation fireStation1 = DataHelper.createFireStation("1509 Culver St", 3);
+        FireStation fireStation2 = DataHelper.createFireStation("29 15th St", 2);
+
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person1, person2),
+                List.of(fireStation1, fireStation2)
+        );
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+        when(personService.calculateAge(person1)).thenReturn(40);
+        when(personService.calculateAge(person2)).thenReturn(30);
+
+        List<FloodStationsResponse> response = alertService.getHomesByStations(List.of(2, 3));
+
+        assertEquals(2, response.size());
+    }
+
+    @Test
+    public void shouldReturnOnlyAddressesForRequestedStationsForFloodAlertTest() {
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Peter", "Duncan", "644 Gershwin Cir");
+        FireStation fireStation1 = DataHelper.createFireStation("1509 Culver St", 3);
+        FireStation fireStation2 = DataHelper.createFireStation("644 Gershwin Cir", 1);
+
+        SafetyNetAlertsData data = DataHelper.createData(
+                List.of(person1, person2),
+                List.of(fireStation1, fireStation2)
+        );
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+        when(personService.calculateAge(any(Person.class))).thenReturn(40);
+
+        List<FloodStationsResponse> response = alertService.getHomesByStations(List.of(3));
+
+        assertEquals(1, response.size());
+        assertEquals("1509 Culver St", response.get(0).getAddress());
     }
 }
 

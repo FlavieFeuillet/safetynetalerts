@@ -2,6 +2,7 @@ package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
 import com.safetynet.safetynetalerts.dto.FireResponse;
+import com.safetynet.safetynetalerts.dto.FloodStationsResponse;
 import com.safetynet.safetynetalerts.model.FireStation;
 import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
@@ -175,6 +176,66 @@ public class AlertService {
         fireResponse.setPersonFireInfos(persons);
         logger.info("Found {} persons at address {}", persons.size(), sanitize(address));
         return fireResponse;
+    }
+
+    /**
+     * Returns the list of homes and the person living here with their personal and medical information, covered by the given fire stations.
+     *
+     * @param stations list of fire station numbers
+     * @return list of FloodStationsResponse
+     */
+    public List<FloodStationsResponse> getHomesByStations(List<Integer> stations) {
+        logger.info("Fetching homes for stations: {}", stations);
+
+        List<FloodStationsResponse> floodStationsResponses = new ArrayList<>();
+
+        List<String> addresses = new ArrayList<>();
+        for (FireStation fireStation : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations()) {
+            if (stations.contains(fireStation.getStation())) {
+                if (!addresses.contains(fireStation.getAddress())) {
+                    addresses.add(fireStation.getAddress());
+                }
+            }
+        }
+        logger.debug("Found {} addresses for stations {}", addresses.size(), stations);
+
+        for (String address : addresses) {
+            FloodStationsResponse floodResponse = new FloodStationsResponse();
+            floodResponse.setAddress(address);
+
+            List<FloodStationsResponse.PersonFloodInfo> persons = new ArrayList<>();
+
+            for (Person person : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons()) {
+                if (person.getAddress().equalsIgnoreCase(address)) {
+                    FloodStationsResponse.PersonFloodInfo personFloodInfo = new FloodStationsResponse.PersonFloodInfo();
+                    personFloodInfo.setFirstName(person.getFirstName());
+                    personFloodInfo.setLastName(person.getLastName());
+                    personFloodInfo.setPhone(person.getPhone());
+                    personFloodInfo.setAge(personService.calculateAge(person));
+
+                    for (MedicalRecord medicalRecord : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getMedicalrecords()) {
+                        if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName())
+                                && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
+                            personFloodInfo.setMedications(medicalRecord.getMedications() != null ? medicalRecord.getMedications() : new ArrayList<>());
+                            personFloodInfo.setAllergies(medicalRecord.getAllergies() != null ? medicalRecord.getAllergies() : new ArrayList<>());
+                            break;
+                        }
+                    }
+
+                    persons.add(personFloodInfo);
+                    logger.debug("Added person: {} {} at address {}",
+                            sanitize(person.getFirstName()),
+                            sanitize(person.getLastName()),
+                            sanitize(address));
+                }
+            }
+
+            floodResponse.setPersonFloodInfos(persons);
+            floodStationsResponses.add(floodResponse);
+        }
+
+        logger.info("Found {} addresses with persons for stations {}", floodStationsResponses.size(), stations);
+        return floodStationsResponses;
     }
 
     /**

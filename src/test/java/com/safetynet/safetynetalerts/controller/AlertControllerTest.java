@@ -2,6 +2,7 @@ package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
 import com.safetynet.safetynetalerts.dto.FireResponse;
+import com.safetynet.safetynetalerts.dto.FloodStationsResponse;
 import com.safetynet.safetynetalerts.service.AlertService;
 import com.safetynet.safetynetalerts.service.FireStationService;
 import org.junit.jupiter.api.Test;
@@ -58,7 +59,7 @@ public class AlertControllerTest {
         when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512", "841-874-6513"));
 
         mockMvc.perform(get("/phoneAlert")
-                        .param("firestation", "3"))
+                        .param("fireStation", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$[0]").value("841-874-6512"))
@@ -70,7 +71,7 @@ public class AlertControllerTest {
         when(alertService.getPhonesByStation(10000)).thenReturn(new ArrayList<>());
 
         mockMvc.perform(get("/phoneAlert")
-                        .param("firestation", "10000"))
+                        .param("fireStation", "10000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
     }
@@ -80,7 +81,7 @@ public class AlertControllerTest {
         when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512"));
 
         mockMvc.perform(get("/phoneAlert")
-                        .param("firestation", "3"))
+                        .param("fireStation", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(1));
@@ -121,6 +122,26 @@ public class AlertControllerTest {
                         .param("address", "Unknown Address"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.personFireInfos").isEmpty());
+    }
+    @Test
+    public void shouldReturnHomesForStationsForFloodAlertTest() throws Exception {
+        FloodStationsResponse floodResponse = new FloodStationsResponse();
+        floodResponse.setAddress("1509 Culver St");
+
+        FloodStationsResponse.PersonFloodInfo person = new FloodStationsResponse.PersonFloodInfo();
+        person.setFirstName("John");
+        person.setLastName("Boyd");
+        person.setAge(40);
+        floodResponse.setPersonFloodInfos(List.of(person));
+
+        when(alertService.getHomesByStations(List.of(3))).thenReturn(List.of(floodResponse));
+
+        mockMvc.perform(get("/flood/stations")
+                        .param("stations", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0].address").value("1509 Culver St"))
+                .andExpect(jsonPath("$[0].personFloodInfos[0].firstName").value("John"));
     }
 }
 

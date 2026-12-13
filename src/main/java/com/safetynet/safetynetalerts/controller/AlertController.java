@@ -2,6 +2,7 @@ package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
 import com.safetynet.safetynetalerts.dto.FireResponse;
+import com.safetynet.safetynetalerts.dto.FloodStationsResponse;
 import com.safetynet.safetynetalerts.service.AlertService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -54,16 +55,16 @@ public class AlertController {
     /**
      * Returns the list of phone numbers of residents covered by a fire station.
      *
-     * @param firestation the fire station number
+     * @param fireStation the fire station number
      * @return list of phone numbers
      */
     @GetMapping("/phoneAlert")
-    public List<String> getPhonesByStation(@RequestParam int firestation) {
-        logger.info("Request received: GET /phoneAlert?firestation={}", firestation);
+    public List<String> getPhonesByStation(@RequestParam int fireStation) {
+        logger.info("Request received: GET /phoneAlert?firestation={}", fireStation);
 
         try {
-            List<String> phones = alertService.getPhonesByStation(firestation);
-            logger.info("Response: {} phone numbers found for station {}", phones.size(), firestation);
+            List<String> phones = alertService.getPhonesByStation(fireStation);
+            logger.info("Response: {} phone numbers found for station {}", phones.size(), fireStation);
 
             if (logger.isDebugEnabled()) {
                 for (String phone : phones) {
@@ -74,7 +75,7 @@ public class AlertController {
             return phones;
         } catch (Exception e) {
             logger.error("Error processing GET /phoneAlert for station {}: {}",
-                    firestation, sanitize(e.getMessage()));
+                    fireStation, sanitize(e.getMessage()));
             throw e;
         }
     }
@@ -118,7 +119,35 @@ public class AlertController {
             throw e;
         }
     }
+    /**
+     * Returns a list of homes and the person living there with their personal and medical information covered by the given fire stations.
+     *
+     * @param stations list of fire station numbers
+     * @return list of FloodStationsResponse containing addresses and persons
+     */
+    @GetMapping("/flood/stations")
+    public List<FloodStationsResponse> getHomesByStations(@RequestParam List<Integer> stations) {
+        logger.info("Request received: GET /flood/stations?stations={}", stations);
+        try {
+            List<FloodStationsResponse> floodStationsResponses = alertService.getHomesByStations(stations);
 
+            logger.info("Response: {} addresses found for stations {}", floodStationsResponses.size(), stations);
+
+            if (logger.isDebugEnabled()) {
+                for (FloodStationsResponse flood : floodStationsResponses) {
+                    logger.debug("Address: {}, Persons: {}",
+                            sanitize(flood.getAddress()),
+                            flood.getPersonFloodInfos().size());
+                }
+            }
+
+            return floodStationsResponses;
+        } catch (Exception e) {
+            logger.error("Error processing GET /flood/stations for stations {}: {}",
+                    stations, sanitize(e.getMessage()));
+            throw e;
+        }
+    }
     /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *

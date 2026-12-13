@@ -1,6 +1,7 @@
 package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.dto.FireResponse;
 import com.safetynet.safetynetalerts.service.AlertService;
 import com.safetynet.safetynetalerts.service.FireStationService;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,7 @@ public class AlertControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.child").isEmpty());
     }
+
     @Test
     public void shouldReturnPhonesForStationTest() throws Exception {
         when(alertService.getPhonesByStation(3)).thenReturn(List.of("841-874-6512", "841-874-6513"));
@@ -83,4 +85,42 @@ public class AlertControllerTest {
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$.length()").value(1));
     }
+
+    @Test
+    public void shouldReturnPersonsForAddressForFireAlertTest() throws Exception {
+        FireResponse fireResponse = new FireResponse();
+        fireResponse.setStation(3);
+
+        FireResponse.PersonFireInfo person = new FireResponse.PersonFireInfo();
+        person.setFirstName("John");
+        person.setLastName("Boyd");
+        person.setPhone("841-874-6512");
+        person.setAge(40);
+        fireResponse.setPersonFireInfos(List.of(person));
+
+        when(alertService.getFireInfoByAddress("1509 Culver St")).thenReturn(fireResponse);
+
+        mockMvc.perform(get("/fire")
+                        .param("address", "1509 Culver St"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.station").value(3))
+                .andExpect(jsonPath("$.personFireInfos").isArray())
+                .andExpect(jsonPath("$.personFireInfos[0].firstName").value("John"))
+                .andExpect(jsonPath("$.personFireInfos[0].age").value(40));
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenAddressDoesNotExistForFireAlertTest() throws Exception {
+        FireResponse fireResponse = new FireResponse();
+        fireResponse.setStation(0);
+        fireResponse.setPersonFireInfos(new ArrayList<>());
+
+        when(alertService.getFireInfoByAddress("Unknown Address")).thenReturn(fireResponse);
+
+        mockMvc.perform(get("/fire")
+                        .param("address", "Unknown Address"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personFireInfos").isEmpty());
+    }
 }
+

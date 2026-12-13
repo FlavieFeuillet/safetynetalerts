@@ -47,4 +47,34 @@ public class AlertControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
     }
+
+    @Test
+    public void shouldReturnFireInfoForAddressTest() throws Exception {
+        mockMvc.perform(get("/fire")
+                        .param("address", "1509 Culver St"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.station").exists())
+                .andExpect(jsonPath("$.personFireInfos").isArray());
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenAddressUnknownForFireAlertTest() throws Exception {
+        mockMvc.perform(get("/fire")
+                        .param("address", "Unknown Address"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personFireInfos").isEmpty());
+    }
+
+    @Test
+    public void shouldReturnPersonInfosForFireAlertTest() throws Exception {
+        mockMvc.perform(get("/fire")
+                        .param("address", "1509 Culver St"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personFireInfos[0].lastName").exists())
+                .andExpect(jsonPath("$.personFireInfos[0].firstName").exists())
+                .andExpect(jsonPath("$.personFireInfos[0].phone").exists())
+                .andExpect(jsonPath("$.personFireInfos[0].age").exists())
+                .andExpect(jsonPath("$.personFireInfos[0].medications").exists())
+                .andExpect(jsonPath("$.personFireInfos[0].allergies").exists());
+    }
 }

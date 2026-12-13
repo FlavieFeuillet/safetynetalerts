@@ -1,6 +1,7 @@
 package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.dto.FireResponse;
 import com.safetynet.safetynetalerts.service.AlertService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -74,6 +75,46 @@ public class AlertController {
         } catch (Exception e) {
             logger.error("Error processing GET /phoneAlert for station {}: {}",
                     firestation, sanitize(e.getMessage()));
+            throw e;
+        }
+    }
+
+    /**
+     * Returns a list of persons living at an address with their personal and medical information
+     * and the fire station number.
+     *
+     * @param address the address
+     * @return FireResponse containing station number and persons with medical information
+     */
+    @GetMapping("/fire")
+    public FireResponse getFireInfoByAddress(@RequestParam String address) {
+        String sanitizedAddress = sanitize(address);
+        logger.info("Request received: GET /fire?address={}", sanitizedAddress);
+
+        try {
+            FireResponse fireResponse = alertService.getFireInfoByAddress(address);
+
+            logger.info("Response: {} persons found at address {} (station {})",
+                    fireResponse.getPersonFireInfos().size(),
+                    sanitizedAddress,
+                    fireResponse.getStation());
+
+            if (logger.isDebugEnabled()) {
+                for (FireResponse.PersonFireInfo person : fireResponse.getPersonFireInfos()) {
+                    logger.debug("Person: {} {}, Age: {}, Phone: {}, Allergies: {} , Medications: {}",
+                            sanitize(person.getFirstName()),
+                            sanitize(person.getLastName()),
+                            person.getAge(),
+                            sanitize(person.getAllergies()),
+                            sanitize(person.getMedications()),
+                            sanitize(person.getPhone()));
+                }
+            }
+
+            return fireResponse;
+        } catch (Exception e) {
+            logger.error("Error processing GET /fire for address {}: {}",
+                    sanitizedAddress, sanitize(e.getMessage()));
             throw e;
         }
     }

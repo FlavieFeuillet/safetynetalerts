@@ -1,6 +1,7 @@
 package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.dto.FireResponse;
 import com.safetynet.safetynetalerts.model.FireStation;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.model.SafetyNetAlertsData;
@@ -199,6 +200,63 @@ public class AlertServiceTest {
 
         // THEN
         assertEquals(1, phones.size());
+    }
+    @Test
+    public void shouldReturnPersonsForAddressForFireAlertTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), List.of(fireStation));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+        when(personService.calculateAge(person)).thenReturn(40);
+
+        // WHEN
+        FireResponse response = alertService.getFireInfoByAddress("1509 Culver St");
+
+        // THEN
+        assertNotNull(response);
+        assertEquals(3, response.getStation());
+        assertEquals(1, response.getPersonFireInfos().size());
+        assertEquals("John", response.getPersonFireInfos().get(0).getFirstName());
+        assertEquals(40, response.getPersonFireInfos().get(0).getAge());
+    }
+
+    @Test
+    public void shouldReturnEmptyListWhenAddressDoesNotExistForFireAlertTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        FireResponse response = alertService.getFireInfoByAddress("Unknown Address");
+
+        // THEN
+        assertNotNull(response);
+        assertEquals(0, response.getStation());
+        assertTrue(response.getPersonFireInfos().isEmpty());
+    }
+
+    @Test
+    public void shouldReturnMultiplePersonsAtAddressForFireAlertTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), List.of(fireStation));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+        when(personService.calculateAge(person1)).thenReturn(40);
+        when(personService.calculateAge(person2)).thenReturn(30);
+
+        // WHEN
+        FireResponse response = alertService.getFireInfoByAddress("1509 Culver St");
+
+        // THEN
+        assertEquals(2, response.getPersonFireInfos().size());
+        assertEquals(3, response.getStation());
     }
 }
 

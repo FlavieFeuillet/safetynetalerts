@@ -1,7 +1,9 @@
 package com.safetynet.safetynetalerts.service;
 
 import com.safetynet.safetynetalerts.dto.ChildAlertResponse;
+import com.safetynet.safetynetalerts.dto.FireResponse;
 import com.safetynet.safetynetalerts.model.FireStation;
+import com.safetynet.safetynetalerts.model.MedicalRecord;
 import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.repository.SafetyNetAlertsDataRepository;
 import org.apache.logging.log4j.LogManager;
@@ -121,6 +123,60 @@ public class AlertService {
         }
         return addresses;
     }
+
+    /**
+     * Returns the list of persons living at a given address with their personal and medical information,
+     * along with the fire station number covering that address.
+     *
+     * @param address the address
+     * @return FireResponse containing station number and persons
+     */
+    public FireResponse getFireInfoByAddress(String address) {
+        logger.info("Fetching persons for address: {}", sanitize(address));
+
+        FireResponse fireResponse = new FireResponse();
+
+        int stationNumber = 0;
+        for (FireStation fireStation : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations()) {
+            if (fireStation.getAddress().equalsIgnoreCase(address)) {
+                stationNumber = fireStation.getStation();
+                break;
+            }
+        }
+        fireResponse.setStation(stationNumber);
+        logger.debug("Station number for address {}: {}", sanitize(address), stationNumber);
+
+        List<FireResponse.PersonFireInfo> persons = new ArrayList<>();
+        for (Person person : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons()) {
+            if (person.getAddress().equalsIgnoreCase(address)) {
+                FireResponse.PersonFireInfo personFireInfo = new FireResponse.PersonFireInfo();
+                personFireInfo.setFirstName(person.getFirstName());
+                personFireInfo.setLastName(person.getLastName());
+                personFireInfo.setPhone(person.getPhone());
+                personFireInfo.setAge(personService.calculateAge(person));
+
+                for (MedicalRecord medicalRecord : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getMedicalrecords()) {
+                    if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName())
+                            && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
+                        personFireInfo.setMedications(medicalRecord.getMedications() != null ? medicalRecord.getMedications() : new ArrayList<>());
+                        personFireInfo.setAllergies(medicalRecord.getAllergies() != null ? medicalRecord.getAllergies() : new ArrayList<>());
+                        break;
+                    }
+                }
+
+                persons.add(personFireInfo);
+                logger.debug("Added person: {} {}, age: {}",
+                        sanitize(person.getFirstName()),
+                        sanitize(person.getLastName()),
+                        personFireInfo.getAge());
+            }
+        }
+
+        fireResponse.setPersonFireInfos(persons);
+        logger.info("Found {} persons at address {}", persons.size(), sanitize(address));
+        return fireResponse;
+    }
+
     /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *

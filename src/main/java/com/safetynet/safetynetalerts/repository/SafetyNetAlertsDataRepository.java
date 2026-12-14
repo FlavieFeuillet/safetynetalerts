@@ -8,6 +8,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -62,7 +63,26 @@ public class SafetyNetAlertsDataRepository {
             throw new RuntimeException("Unable to load data.json file", e);
         }
     }
+    /**
+     * Saves the current data to data.json.
+     */
+    public void saveData() {
+        logger.info("Saving data to data.json");
 
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            String projectPath = System.getProperty("user.dir");
+            File file = new File(projectPath + "/src/main/resources/data.json");
+
+            mapper.writerWithDefaultPrettyPrinter().writeValue(file, safetyNetAlertsData);
+            if (logger.isDebugEnabled()) {
+                logger.debug("Data saved with pretty printing to {}", sanitize(file.getAbsolutePath()));
+            }
+            logger.info("Data saved to data.json successfully");
+        } catch (Exception e) {
+            logger.error("Error saving data to data.json: {}", sanitize(e.getMessage()));
+        }
+    }
     /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *

@@ -1,17 +1,18 @@
 package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.PersonInfoResponse;
+import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.service.PersonService;
+import jakarta.validation.Valid;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * REST controller for person related endpoints.
+ * REST controller for person related endpoints and for person CRUD operations.
  */
 @RestController
 public class PersonController {
@@ -93,16 +94,103 @@ public class PersonController {
         }
     }
 
-    /**
-     * Sanitizes a string by removing control characters to prevent log injection.
-     *
-     * @param input the string to sanitize
-     * @return the sanitized string
-     */
-    private String sanitize(Object input) {
-        if (input == null) {
-            return "null";
+    @PostMapping("/person")
+    public void addPerson(@Valid @RequestBody Person person) {
+        logger.info("Request received: POST /person - {} {} - address: {} - city: {} - zip: {} - phone: {} - email: {}",
+                sanitize(person.getFirstName()),
+                sanitize(person.getLastName()),
+                sanitize(person.getAddress()),
+                sanitize(person.getCity()),
+                sanitize(person.getZip()),
+                sanitize(person.getPhone()),
+                sanitize(person.getEmail()));
+
+        try {
+            personService.addNewPerson(person);
+            logger.info("Response: Person added - {} {}",
+                    sanitize(person.getFirstName()),
+                    sanitize(person.getLastName()));
+        } catch (Exception e) {
+            logger.error("Error processing POST /person: {}", sanitize(e.getMessage()));
+            throw e;
         }
-        return input.toString().replaceAll("[\n\r]", "_");
     }
+
+    /**
+     * Updates an existing person.
+     *
+     * @param person the person with updated information
+     * @return 200 if updated, 404 if not found
+     */
+    @PutMapping("/person")
+    public ResponseEntity<Void> updatePerson(@Valid @RequestBody Person person) {
+        logger.info("Request received: PUT /person - {} {}",
+                sanitize(person.getFirstName()),
+                sanitize(person.getLastName()));
+
+        try {
+            boolean updated = personService.updatePerson(person);
+
+            if (updated) {
+                logger.info("Response: Person updated - {} {}",
+                        sanitize(person.getFirstName()),
+                        sanitize(person.getLastName()));
+                return ResponseEntity.ok().build();
+            }
+            logger.warn("Response: Person not found - {} {}",
+                    sanitize(person.getFirstName()),
+                    sanitize(person.getLastName()));
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            logger.error("Error processing PUT /person: {}", sanitize(e.getMessage()));
+            throw e;
+        }
+    }
+
+    /**
+     * Deletes a person by first name and last name.
+     *
+     * @param firstName the first name
+     * @param lastName  the last name
+     * @return 200 if deleted, 404 if not found
+     */
+    @DeleteMapping("/person")
+    public ResponseEntity<Void> deletePerson(
+            @RequestParam String firstName,
+            @RequestParam String lastName) {
+        logger.info("Request received: DELETE /person - {} {}",
+                sanitize(firstName),
+                sanitize(lastName));
+
+        try {
+            boolean deleted = personService.deletePerson(firstName, lastName);
+
+            if (deleted) {
+                logger.info("Response: Person deleted - {} {}",
+                        sanitize(firstName),
+                        sanitize(lastName));
+                return ResponseEntity.ok().build();
+            }
+            logger.warn("Response: Person not found - {} {}",
+                    sanitize(firstName),
+                    sanitize(lastName));
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            logger.error("Error processing DELETE /person: {}", sanitize(e.getMessage()));
+            throw e;
+        }
+    }
+
+/**
+ * Sanitizes a string by removing control characters to prevent log injection.
+ *
+ * @param input the string to sanitize
+ * @return the sanitized string
+ */
+private String sanitize(Object input) {
+    if (input == null) {
+        return "null";
+    }
+    return input.toString().replaceAll("[\n\r]", "_");
+}
 }

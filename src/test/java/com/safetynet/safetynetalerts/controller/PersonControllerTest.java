@@ -1,12 +1,14 @@
 package com.safetynet.safetynetalerts.controller;
 
 import com.safetynet.safetynetalerts.dto.PersonInfoResponse;
+import com.safetynet.safetynetalerts.model.Person;
 import com.safetynet.safetynetalerts.service.AlertService;
 import com.safetynet.safetynetalerts.service.FireStationService;
 import com.safetynet.safetynetalerts.service.PersonService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +19,10 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.mockito.ArgumentMatchers.any;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @WebMvcTest
 public class PersonControllerTest {
@@ -50,7 +56,7 @@ public class PersonControllerTest {
     }
 
     @Test
-     void shouldReturnEmptyListWhenLastNameDoesNotExistTest() throws Exception {
+    void shouldReturnEmptyListWhenLastNameDoesNotExistTest() throws Exception {
         when(personService.getPersonsByLastName("Unknown")).thenReturn(new ArrayList<>());
 
         mockMvc.perform(get("/personInfo")
@@ -60,7 +66,7 @@ public class PersonControllerTest {
     }
 
     @Test
-     void shouldReturnMultiplePersonsWithSameLastNameTest() throws Exception {
+    void shouldReturnMultiplePersonsWithSameLastNameTest() throws Exception {
         PersonInfoResponse person1 = new PersonInfoResponse();
         person1.setFirstName("John");
         person1.setLastName("Boyd");
@@ -95,6 +101,7 @@ public class PersonControllerTest {
                 .andExpect(jsonPath("$[0].medications[0]").value("aznol:350mg"))
                 .andExpect(jsonPath("$[0].allergies[0]").value("nillacilan"));
     }
+
     @Test
     void shouldReturnEmailsForCityTest() throws Exception {
         when(personService.getCommunityEmails("Culver"))
@@ -116,5 +123,89 @@ public class PersonControllerTest {
                         .param("city", "Unknown"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void shouldAddPersonTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "Tom",
+                    "lastName": "Sullivan",
+                    "address": "1509 Culver St",
+                    "city": "Culver",
+                    "zip": "97451",
+                    "phone": "123-456-912",
+                    "email": "tom@email.com"
+                }
+                """;
+
+        mockMvc.perform(post("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldUpdatePersonTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "John",
+                    "lastName": "Doe",
+                    "address": "456 New St",
+                    "city": "Culver",
+                    "zip": "97451",
+                    "phone": "999-999-9999",
+                    "email": "new@email.com"
+                }
+                """;
+
+        when(personService.updatePerson(any(Person.class))).thenReturn(true);
+
+        mockMvc.perform(put("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturn404WhenPersonNotFoundForUpdateTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "Unknown",
+                    "lastName": "Person",
+                    "address": "53 Street St",
+                    "city": "Culver",
+                    "zip": "97451",
+                    "phone": "123-456-7890",
+                    "email": "unknown@email.com"
+                }
+                """;
+
+        when(personService.updatePerson(any(Person.class))).thenReturn(false);
+
+        mockMvc.perform(put("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldDeletePersonTest() throws Exception {
+        when(personService.deletePerson("Tom", "Sullivan")).thenReturn(true);
+
+        mockMvc.perform(delete("/person")
+                        .param("firstName", "Tom")
+                        .param("lastName", "Sullivan"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturn404WhenPersonNotFoundForDeleteTest() throws Exception {
+        when(personService.deletePerson("Unknown", "Person")).thenReturn(false);
+
+        mockMvc.perform(delete("/person")
+                        .param("firstName", "Unknown")
+                        .param("lastName", "Person"))
+                .andExpect(status().isNotFound());
     }
 }

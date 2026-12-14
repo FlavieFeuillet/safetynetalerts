@@ -1,12 +1,13 @@
 package com.safetynet.safetynetalerts.controller;
 
+import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,6 +37,7 @@ public class PersonControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
     }
+
     @Test
     void shouldReturnMultiplePersonsWithSameLastNameTest() throws Exception {
         mockMvc.perform(get("/personInfo")
@@ -53,6 +55,7 @@ public class PersonControllerIntegrationTest {
                 .andExpect(jsonPath("$[0].medications").isArray())
                 .andExpect(jsonPath("$[0].allergies").isArray());
     }
+
     @Test
     void shouldReturnEmailsForCityTest() throws Exception {
         mockMvc.perform(get("/communityEmail")
@@ -67,5 +70,81 @@ public class PersonControllerIntegrationTest {
                         .param("city", "Unknown"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void shouldAddPersonTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "Tom",
+                    "lastName": "Sullivan",
+                    "address": "1509 Culver St",
+                    "city": "Culver",
+                    "zip": "97451",
+                    "phone": "123-456-911",
+                    "email": "tom@email.com"
+                }
+                """;
+
+        mockMvc.perform(post("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldUpdatePersonTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "John",
+                    "lastName": "Boyd",
+                    "address": "1509 Culver St",
+                     "city": "Culver",
+                     "zip": "97451",
+                     "phone": "999-999-9999",
+                     "email": "updated@email.com"
+                }
+                """;
+
+        mockMvc.perform(put("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturn404WhenPersonNotFoundForUpdateTest() throws Exception {
+        String personJson = """
+                {
+                    "firstName": "Unknown",
+                    "lastName": "Person",
+                    "address": "1509 Culver St",
+                    "city": "Culver",
+                    "zip": "97451",
+                    "phone": "111-111-111",
+                    "email": "unknown@email.com"
+                }
+                """;
+
+        mockMvc.perform(put("/person")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(personJson))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldDeletePersonTest() throws Exception {
+        mockMvc.perform(delete("/person")
+                        .param("firstName", "Tom")
+                        .param("lastName", "Sullivan"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturn404WhenPersonNotFoundForDeleteTest() throws Exception {
+        mockMvc.perform(delete("/person")
+                        .param("firstName", "Unknown")
+                        .param("lastName", "Person"))
+                .andExpect(status().isNotFound());
     }
 }

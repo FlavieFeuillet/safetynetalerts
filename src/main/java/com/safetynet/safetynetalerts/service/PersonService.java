@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 /**
- * Service for person related operations (/personInfo, communityEmail).
+ * Service for person related operations (endpoints: /personInfo, /communityEmail, /person).
  * Handles age calculation and CRUD operations on persons.
  */
 @Service
@@ -43,22 +43,17 @@ public class PersonService {
         SafetyNetAlertsData safetyNetAlertsData = safetyNetAlertsDataRepository.loadSafetyNetAlertsData();
         List<MedicalRecord> medicalRecords = safetyNetAlertsData.getMedicalrecords();
         for (MedicalRecord medicalRecord : medicalRecords) {
-            if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName())
-                    && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
+            if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName()) && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
 
                 logger.debug("Found the birthdate: {}", sanitize(medicalRecord.getBirthdate()));
 
                 try {
-                    LocalDate birthDate = LocalDate.parse(medicalRecord.getBirthdate(),
-                            DateTimeFormatter.ofPattern("MM/dd/yyyy"));
+                    LocalDate birthDate = LocalDate.parse(medicalRecord.getBirthdate(), DateTimeFormatter.ofPattern("MM/dd/yyyy"));
                     int age = Period.between(birthDate, LocalDate.now()).getYears();
                     logger.debug("Calculated age: {}", age);
                     return age;
                 } catch (Exception e) {
-                    logger.error("Error parsing birthdate for {} {}: {}",
-                            sanitize(person.getFirstName()),
-                            sanitize(person.getLastName()),
-                            sanitize(e.getMessage()));
+                    logger.error("Error parsing birthdate for {} {}: {}", sanitize(person.getFirstName()), sanitize(person.getLastName()), sanitize(e.getMessage()));
                     return 0;
                 }
             }
@@ -87,8 +82,7 @@ public class PersonService {
                 personInfoResponse.setAge(calculateAge(person));
 
                 for (MedicalRecord medicalRecord : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getMedicalrecords()) {
-                    if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName())
-                            && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
+                    if (medicalRecord.getFirstName().equalsIgnoreCase(person.getFirstName()) && medicalRecord.getLastName().equalsIgnoreCase(person.getLastName())) {
                         personInfoResponse.setMedications(medicalRecord.getMedications() != null ? medicalRecord.getMedications() : new ArrayList<>());
                         personInfoResponse.setAllergies(medicalRecord.getAllergies() != null ? medicalRecord.getAllergies() : new ArrayList<>());
                         break;
@@ -96,10 +90,7 @@ public class PersonService {
                 }
 
                 personInfoResponses.add(personInfoResponse);
-                logger.debug("Added person: {} {}, age: {}",
-                        sanitize(person.getFirstName()),
-                        sanitize(person.getLastName()),
-                        personInfoResponse.getAge());
+                logger.debug("Added person: {} {}, age: {}", sanitize(person.getFirstName()), sanitize(person.getLastName()), personInfoResponse.getAge());
             }
         }
 
@@ -128,6 +119,81 @@ public class PersonService {
 
         logger.info("Found {} emails for city {}", emails.size(), sanitize(city));
         return emails;
+    }
+
+    /**
+     * Adds a new person.
+     *
+     * @param person the person to add
+     */
+    public void addNewPerson(Person person) {
+        if (logger.isDebugEnabled()) {
+            logger.debug("Adding person: {} {} - address: {} - city: {} - zip: {} - phone: {} - email: {}", sanitize(person.getFirstName()), sanitize(person.getLastName()), sanitize(person.getAddress()), sanitize(person.getCity()), sanitize(person.getZip()), sanitize(person.getPhone()), sanitize(person.getEmail()));
+        }
+
+        safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons().add(person);
+        safetyNetAlertsDataRepository.saveData();
+
+        logger.info("Person added and saved.");
+    }
+
+    /**
+     * Updates an existing person.
+     * First name and last name are used as identifier and can't be changed.
+     *
+     * @param person the person with updated information
+     * @return true if updated, false if not found
+     */
+    public boolean updatePerson(Person person) {
+        if (logger.isDebugEnabled()) {
+            logger.debug("Updating person: {} {}", sanitize(person.getFirstName()), sanitize(person.getLastName()));
+        }
+        List<Person> persons = safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons();
+
+        for (Person existingPerson : persons) {
+            if (existingPerson.getFirstName().equalsIgnoreCase(person.getFirstName()) && existingPerson.getLastName().equalsIgnoreCase(person.getLastName())) {
+
+                existingPerson.setAddress(person.getAddress());
+                existingPerson.setCity(person.getCity());
+                existingPerson.setZip(person.getZip());
+                existingPerson.setPhone(person.getPhone());
+                existingPerson.setEmail(person.getEmail());
+
+                safetyNetAlertsDataRepository.saveData();
+                logger.info("Person updated and saved");
+                return true;
+            }
+        }
+
+        logger.warn("Person not found for update: {} {}", sanitize(person.getFirstName()), sanitize(person.getLastName()));
+        return false;
+    }
+
+    /**
+     * Deletes a person by first name and last name.
+     *
+     * @param firstName the first name
+     * @param lastName  the last name
+     * @return true if deleted, false if not found
+     */
+    public boolean deletePerson(String firstName, String lastName) {
+        logger.info("Deleting person: {} {}", sanitize(firstName), sanitize(lastName));
+
+        List<Person> persons = safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons();
+
+        for (int i = 0; i < persons.size(); i++) {
+            Person person = persons.get(i);
+            if (person.getFirstName().equalsIgnoreCase(firstName) && person.getLastName().equalsIgnoreCase(lastName)) {
+
+                persons.remove(i);
+                safetyNetAlertsDataRepository.saveData();
+                logger.info("Person deleted and saved: {} {}", sanitize(firstName), sanitize(lastName));
+                return true;
+            }
+        }
+
+        logger.warn("Person not found for deletion: {} {}", sanitize(firstName), sanitize(lastName));
+        return false;
     }
 
     /**

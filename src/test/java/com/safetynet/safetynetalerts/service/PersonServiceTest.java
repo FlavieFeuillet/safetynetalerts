@@ -274,4 +274,94 @@ public class PersonServiceTest {
         // THEN
         assertEquals(1, emails.size());
     }
+    @Test
+    void shouldAddPersonTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("Tom", "Sullivan", "892 Downing Ct");
+        person.setCity("Culver");
+        person.setZip("97451");
+        person.setPhone("123-456-911");
+        person.setEmail("tom@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        personService.addNewPerson(person);
+
+        // THEN
+        assertEquals(1, data.getPersons().size());
+        assertEquals("Tom", data.getPersons().get(0).getFirstName());
+    }
+
+    @Test
+    void shouldUpdatePersonTest() {
+        // GIVEN
+        Person personExisting = DataHelper.createPerson("Tom", "Sullivan", "892 Downing Ct");
+        personExisting.setCity("Culver");
+        personExisting.setPhone("123-456-912");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(personExisting), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        Person updated = DataHelper.createPerson("Tom", "Sullivan", "1509 Culver St");
+        updated.setCity("Culver");
+        updated.setPhone("123-456-913");
+
+        // WHEN
+        boolean result = personService.updatePerson(updated);
+
+        // THEN
+        assertTrue(result);
+        assertEquals("1509 Culver St", personExisting.getAddress());
+        assertEquals("123-456-913", personExisting.getPhone());
+    }
+
+    @Test
+    void shouldReturnFalseWhenPersonNotFoundForUpdateTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        Person person = DataHelper.createPerson("Unknown", "Person", "1509 Culver St");
+
+        // WHEN
+        boolean result = personService.updatePerson(person);
+
+        // THEN
+        assertFalse(result);
+    }
+
+    @Test
+    void shouldDeletePersonTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("Tom", "Sullivan", "892 Downing Ct");
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(List.of(person)), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        boolean result = personService.deletePerson("Tom", "Sullivan");
+
+        // THEN
+        assertTrue(result);
+        assertTrue(data.getPersons().isEmpty());
+    }
+
+    @Test
+    void shouldReturnFalseWhenPersonNotFoundForDeleteTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        boolean result = personService.deletePerson("Unknown", "Person");
+
+        // THEN
+        assertFalse(result);
+    }
 }

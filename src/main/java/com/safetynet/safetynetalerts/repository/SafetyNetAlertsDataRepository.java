@@ -22,7 +22,7 @@ public class SafetyNetAlertsDataRepository {
     /**
      * Data loaded from data.json, kept in memory for the whole application lifetime.
      */
-    private SafetyNetAlertsData safetyNetAlertsData;
+    protected SafetyNetAlertsData safetyNetAlertsData;
 
     /**
      * Loads data from the data.json file once, at application startup.

@@ -1,5 +1,7 @@
-package com.safetynet.safetynetalerts.controller;
+package com.safetynet.safetynetalerts.integration;
 
+import com.safetynet.safetynetalerts.config.TestDataConfig;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@Import(TestDataConfig.class)
 @AutoConfigureMockMvc
 public class PersonControllerIntegrationTest {
     @Autowired

@@ -1,9 +1,11 @@
-package com.safetynet.safetynetalerts.controller;
+package com.safetynet.safetynetalerts.integration;
 
+import com.safetynet.safetynetalerts.config.TestDataConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
@@ -12,13 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@Import(TestDataConfig.class)
 @AutoConfigureMockMvc
 public class AlertControllerIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
     @Test
-    public void shouldReturnChildForAddressTest() throws Exception {
+    void shouldReturnChildForAddressTest() throws Exception {
         mockMvc.perform(get("/childAlert")
                         .param("address", "1509 Culver St"))
                 .andExpect(status().isOk())
@@ -26,14 +29,14 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenAddressNoChildTest() throws Exception {
+    void shouldReturnEmptyListWhenAddressNoChildTest() throws Exception {
         mockMvc.perform(get("/childAlert")
                         .param("address", "Unknown Address"))
                 .andExpect(status().isOk())
                 .andExpect((ResultMatcher) jsonPath("$.child").isEmpty());
     }
     @Test
-    public void shouldReturnPhonesForStationTest() throws Exception {
+    void shouldReturnPhonesForStationTest() throws Exception {
         mockMvc.perform(get("/phoneAlert")
                         .param("fireStation", "3"))
                 .andExpect(status().isOk())
@@ -41,7 +44,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
+    void shouldReturnEmptyListWhenStationDoesNotExistTest() throws Exception {
         mockMvc.perform(get("/phoneAlert")
                         .param("fireStation", "10000"))
                 .andExpect(status().isOk())
@@ -49,7 +52,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnFireInfoForAddressTest() throws Exception {
+    void shouldReturnFireInfoForAddressTest() throws Exception {
         mockMvc.perform(get("/fire")
                         .param("address", "1509 Culver St"))
                 .andExpect(status().isOk())
@@ -58,7 +61,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenAddressUnknownForFireAlertTest() throws Exception {
+    void shouldReturnEmptyListWhenAddressUnknownForFireAlertTest() throws Exception {
         mockMvc.perform(get("/fire")
                         .param("address", "Unknown Address"))
                 .andExpect(status().isOk())
@@ -66,7 +69,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnPersonInfosForFireAlertTest() throws Exception {
+    void shouldReturnPersonInfosForFireAlertTest() throws Exception {
         mockMvc.perform(get("/fire")
                         .param("address", "1509 Culver St"))
                 .andExpect(status().isOk())
@@ -78,7 +81,7 @@ public class AlertControllerIntegrationTest {
                 .andExpect(jsonPath("$.personFireInfos[0].allergies").exists());
     }
     @Test
-    public void shouldReturnHomesForStationsTest() throws Exception {
+    void shouldReturnHomesForStationsTest() throws Exception {
         mockMvc.perform(get("/flood/stations")
                         .param("stations", "1", "2", "3"))
                 .andExpect(status().isOk())
@@ -86,7 +89,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenStationsDoNotExistForFloodAlertTest() throws Exception {
+    void shouldReturnEmptyListWhenStationsDoNotExistForFloodAlertTest() throws Exception {
         mockMvc.perform(get("/flood/stations")
                         .param("stations", "10000"))
                 .andExpect(status().isOk())
@@ -94,7 +97,7 @@ public class AlertControllerIntegrationTest {
     }
 
     @Test
-    public void shouldReturnAddressWithPersonsForFloodAlert() throws Exception {
+    void shouldReturnAddressWithPersonsForFloodAlert() throws Exception {
         mockMvc.perform(get("/flood/stations")
                         .param("stations", "3"))
                 .andExpect(status().isOk())

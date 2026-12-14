@@ -102,6 +102,79 @@ public class FireStationService {
     }
 
     /**
+     * Adds a new fire station mapping.
+     *
+     * @param fireStation the fire station to add
+     */
+    public void addFireStation(FireStation fireStation) {
+        logger.info("Adding fire station: address={}, station={}",
+                sanitize(fireStation.getAddress()),
+                fireStation.getStation());
+
+        safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations().add(fireStation);
+        safetyNetAlertsDataRepository.saveData();
+
+        logger.info("Fire station added and saved");
+    }
+
+    /**
+     * Updates the station number for a given address.
+     *
+     * @param fireStation the fire station with updated station number
+     * @return true if updated, false if not found
+     */
+    public boolean updateFireStation(FireStation fireStation) {
+        logger.info("Updating fire station: address={}, station={}",
+                sanitize(fireStation.getAddress()),
+                fireStation.getStation());
+
+        List<FireStation> firestations = safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations();
+
+        for (FireStation existing : firestations) {
+            if (existing.getAddress().equalsIgnoreCase(fireStation.getAddress())) {
+                existing.setStation(fireStation.getStation());
+                safetyNetAlertsDataRepository.saveData();
+                logger.info("Fire station updated and saved");
+                return true;
+            }
+        }
+
+        logger.warn("Address not found for update: {}", sanitize(fireStation.getAddress()));
+        return false;
+    }
+
+    /**
+     * Deletes a fire station mapping by address or station number.
+     *
+     * @param address the address to delete (optional)
+     * @param station the station number to delete (optional)
+     * @return true if deleted, false if not found
+     */
+    public boolean deleteFireStation(String address, Integer station) {
+        logger.info("Deleting fire station: address={}, station={}",
+                address != null ? sanitize(address) : "null",
+                station);
+
+        List<FireStation> firestations = safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getFirestations();
+        boolean deleted = false;
+
+        if (address != null) {
+            deleted = firestations.removeIf(fs -> fs.getAddress().equalsIgnoreCase(address));
+        } else if (station != null) {
+            deleted = firestations.removeIf(fs -> fs.getStation() == station);
+        }
+
+        if (deleted) {
+            safetyNetAlertsDataRepository.saveData();
+            logger.info("Fire station deleted and saved");
+        } else {
+            logger.warn("Mapping not found for deletion");
+        }
+
+        return deleted;
+    }
+
+    /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *
      * @param input the string to sanitize

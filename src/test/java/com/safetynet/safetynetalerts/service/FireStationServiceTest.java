@@ -31,7 +31,7 @@ public class FireStationServiceTest {
     private FireStationService fireStationService;
 
     @Test
-    public void shouldReturnPersonsForStationTest() {
+    void shouldReturnPersonsForStationTest() {
         // GIVEN
         Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
         FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
@@ -54,7 +54,7 @@ public class FireStationServiceTest {
     }
 
     @Test
-    public void shouldReturnEmptyListWhenStationDoesNotExistTest() {
+    void shouldReturnEmptyListWhenStationDoesNotExistTest() {
         // GIVEN
         SafetyNetAlertsData data = DataHelper.createData(new ArrayList<>(), new ArrayList<>());
 
@@ -70,7 +70,7 @@ public class FireStationServiceTest {
     }
 
     @Test
-    public void shouldReturnMultiplePersonsAtSameAddressTest() {
+    void shouldReturnMultiplePersonsAtSameAddressTest() {
         // GIVEN
         Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
         Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
@@ -104,7 +104,7 @@ public class FireStationServiceTest {
     }
 
     @Test
-    public void shouldReturnZeroWhenBirthdateIsInvalidTest() {
+    void shouldReturnZeroWhenBirthdateIsInvalidTest() {
         // GIVEN
         Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
 
@@ -126,7 +126,7 @@ public class FireStationServiceTest {
     }
 
     @Test
-    public void shouldReturnOneAdultAndOneChildTest() {
+    void shouldReturnOneAdultAndOneChildTest() {
         // GIVEN
         Person adult = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
         Person child = DataHelper.createPerson("Tenley", "Boyd", "1509 Culver St");
@@ -152,7 +152,7 @@ public class FireStationServiceTest {
     }
 
     @Test
-    public void shouldHandlePersonWithoutMedicalRecordTest() {
+    void shouldHandlePersonWithoutMedicalRecordTest() {
         // GIVEN
         Person person = DataHelper.createPerson("Unknown", "Person", "1509 Culver St");
         FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
@@ -169,5 +169,85 @@ public class FireStationServiceTest {
 
         // THEN
         assertEquals(1, fireStationResponse.getPersons().size());
+    }
+    @Test
+    void shouldAddFireStationTest() {
+        // GIVEN
+        FireStation fireStation = DataHelper.createFireStation("53 Street", 1);
+        SafetyNetAlertsData data = DataHelper.createData(null, new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        fireStationService.addFireStation(fireStation);
+
+        // THEN
+        assertEquals(1, data.getFirestations().size());
+        assertEquals("53 Street", data.getFirestations().get(0).getAddress());
+    }
+
+    @Test
+    void shouldUpdateFireStationTest() {
+        // GIVEN
+        FireStation existing = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(null, new ArrayList<>(List.of(existing)));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        FireStation updated = DataHelper.createFireStation("1509 Culver St", 10);
+        boolean result = fireStationService.updateFireStation(updated);
+
+        // THEN
+        assertTrue(result);
+        assertEquals(10, existing.getStation());
+    }
+
+    @Test
+    void shouldReturnFalseWhenAddressNotFoundForUpdateTest() {
+        // GIVEN
+        SafetyNetAlertsData data = DataHelper.createData(null, new ArrayList<>());
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        FireStation fireStation = DataHelper.createFireStation("Unknown Address", 1);
+
+        // WHEN
+        boolean result = fireStationService.updateFireStation(fireStation);
+
+        // THEN
+        assertFalse(result);
+    }
+
+    @Test
+    void shouldDeleteFireStationByAddressTest() {
+        // GIVEN
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(null, new ArrayList<>(List.of(fireStation)));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        boolean result = fireStationService.deleteFireStation("1509 Culver St", null);
+
+        // THEN
+        assertTrue(result);
+        assertTrue(data.getFirestations().isEmpty());
+    }
+
+    @Test
+    void shouldDeleteFireStationByStationTest() {
+        // GIVEN
+        FireStation fireStation = DataHelper.createFireStation("1509 Culver St", 3);
+        SafetyNetAlertsData data = DataHelper.createData(null, new ArrayList<>(List.of(fireStation)));
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        boolean result = fireStationService.deleteFireStation(null, 3);
+
+        //THEN
+        assertTrue(result);
+        assertTrue(data.getFirestations().isEmpty());
     }
 }

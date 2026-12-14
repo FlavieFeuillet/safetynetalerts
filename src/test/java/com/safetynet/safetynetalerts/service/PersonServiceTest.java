@@ -189,5 +189,89 @@ public class PersonServiceTest {
         assertTrue(response.stream().allMatch(p -> p.getLastName().equals("Boyd")));
         assertFalse(response.stream().anyMatch(p -> p.getLastName().equals("Duncan")));
     }
+    @Test
+    void shouldReturnEmailsForCityTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person1.setCity("Culver");
+        person1.setEmail("jaboyd@email.com");
 
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "1509 Culver St");
+        person2.setCity("Culver");
+        person2.setEmail("drk@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> emails = personService.getCommunityEmails("Culver");
+
+        // THEN
+        assertEquals(2, emails.size());
+        assertTrue(emails.contains("jaboyd@email.com"));
+        assertTrue(emails.contains("drk@email.com"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenCityDoesNotExistTest() {
+        // GIVEN
+        Person person = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person.setCity("Culver");
+        person.setEmail("jaboyd@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> emails = personService.getCommunityEmails("Not-existent");
+
+        // THEN
+        assertTrue(emails.isEmpty());
+    }
+
+    @Test
+    void shouldNotReturnDuplicateEmailsTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person1.setCity("Culver");
+        person1.setEmail("same@email.com");
+
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "29 15th St");
+        person2.setCity("Culver");
+        person2.setEmail("same@email.com");
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> emails = personService.getCommunityEmails("Culver");
+
+        //THEN
+        assertEquals(1, emails.size());
+    }
+
+    @Test
+    void shouldIgnorePersonWithoutEmailTest() {
+        // GIVEN
+        Person person1 = DataHelper.createPerson("John", "Boyd", "1509 Culver St");
+        person1.setCity("Culver");
+        person1.setEmail("jaboyd@email.com");
+
+        Person person2 = DataHelper.createPerson("Jacob", "Boyd", "29 15th St");
+        person2.setCity("Culver");
+        person2.setEmail(null);
+
+        SafetyNetAlertsData data = DataHelper.createData(List.of(person1, person2), null);
+
+        when(safetyNetAlertsDataRepository.loadSafetyNetAlertsData()).thenReturn(data);
+
+        // WHEN
+        List<String> emails = personService.getCommunityEmails("Culver");
+
+        // THEN
+        assertEquals(1, emails.size());
+    }
 }

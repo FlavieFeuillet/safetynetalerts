@@ -15,7 +15,7 @@ import java.util.List;
  */
 @RestController
 public class PersonController {
-    private static final Logger logger  = LogManager.getLogger(PersonController.class);
+    private static final Logger logger = LogManager.getLogger(PersonController.class);
     private final PersonService personService;
 
     /**
@@ -26,6 +26,7 @@ public class PersonController {
     public PersonController(PersonService personService) {
         this.personService = personService;
     }
+
     /**
      * Returns the personal and medical information on each resident.
      *
@@ -61,6 +62,37 @@ public class PersonController {
             throw e;
         }
     }
+
+    /**
+     * Returns the emails of all residents of a city.
+     *
+     * @param city the city name
+     * @return list of email addresses
+     */
+    @GetMapping("/communityEmail")
+    public List<String> getCommunityEmails(@RequestParam String city) {
+        String sanitizedCity = sanitize(city);
+        logger.info("Request received: GET /communityEmail?city={}", sanitizedCity);
+
+        try {
+            List<String> emails = personService.getCommunityEmails(city);
+
+            logger.info("Response: {} emails found for city {}", emails.size(), sanitizedCity);
+
+            if (logger.isDebugEnabled()) {
+                for (String email : emails) {
+                    logger.debug("Email: {}", sanitize(email));
+                }
+            }
+
+            return emails;
+        } catch (Exception e) {
+            logger.error("Error processing GET /communityEmail for city {}: {}",
+                    sanitizedCity, sanitize(e.getMessage()));
+            throw e;
+        }
+    }
+
     /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *

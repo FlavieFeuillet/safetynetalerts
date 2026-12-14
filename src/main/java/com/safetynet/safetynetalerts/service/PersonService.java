@@ -108,6 +108,29 @@ public class PersonService {
     }
 
     /**
+     * Returns the list of emails of persons living in a given city.
+     *
+     * @param city the city name
+     * @return list of email addresses
+     */
+    public List<String> getCommunityEmails(String city) {
+        logger.info("Fetching emails for city: {}", sanitize(city));
+
+        List<String> emails = new ArrayList<>();
+
+        for (Person person : safetyNetAlertsDataRepository.loadSafetyNetAlertsData().getPersons()) {
+            if (person.getCity().equalsIgnoreCase(city) && person.getEmail() != null) {
+                if (!emails.contains(person.getEmail())) {
+                    emails.add(person.getEmail());
+                }
+            }
+        }
+
+        logger.info("Found {} emails for city {}", emails.size(), sanitize(city));
+        return emails;
+    }
+
+    /**
      * Sanitizes a string by removing control characters to prevent log injection.
      *
      * @param input the string to sanitize

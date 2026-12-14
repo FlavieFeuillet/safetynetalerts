@@ -80,7 +80,7 @@ public class PersonControllerTest {
     }
 
     @Test
-    void shouldReturnPersonWithMedicalDetails() throws Exception {
+    void shouldReturnPersonWithMedicalDetailsTest() throws Exception {
         PersonInfoResponse person = new PersonInfoResponse();
         person.setFirstName("John");
         person.setLastName("Boyd");
@@ -94,5 +94,27 @@ public class PersonControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].medications[0]").value("aznol:350mg"))
                 .andExpect(jsonPath("$[0].allergies[0]").value("nillacilan"));
+    }
+    @Test
+    void shouldReturnEmailsForCityTest() throws Exception {
+        when(personService.getCommunityEmails("Culver"))
+                .thenReturn(List.of("jaboyd@email.com", "drk@email.com"));
+
+        mockMvc.perform(get("/communityEmail")
+                        .param("city", "Culver"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$[0]").value("jaboyd@email.com"))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenCityDoesNotExistTest() throws Exception {
+        when(personService.getCommunityEmails("Unknown")).thenReturn(new ArrayList<>());
+
+        mockMvc.perform(get("/communityEmail")
+                        .param("city", "Unknown"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 }

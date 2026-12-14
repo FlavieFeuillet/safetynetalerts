@@ -46,11 +46,26 @@ public class PersonControllerIntegrationTest {
     }
 
     @Test
-    void shouldReturnPersonWithMedicalInfo() throws Exception {
+    void shouldReturnPersonWithMedicalInfoTest() throws Exception {
         mockMvc.perform(get("/personInfo")
                         .param("lastName", "Boyd"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].medications").isArray())
                 .andExpect(jsonPath("$[0].allergies").isArray());
+    }
+    @Test
+    void shouldReturnEmailsForCityTest() throws Exception {
+        mockMvc.perform(get("/communityEmail")
+                        .param("city", "Culver"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenCityDoesNotExistTest() throws Exception {
+        mockMvc.perform(get("/communityEmail")
+                        .param("city", "Unknown"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 }
